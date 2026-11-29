@@ -33,7 +33,7 @@ public class RagNaif {
 
         configureLogger();
 
-        // Création du modèle Gemini
+        
         ChatModel model = GoogleGenAiChatModel.builder()
                 .apiKey(System.getenv("GEMINI_KEY"))
                 .modelName("gemini-3.5-flash-lite")
@@ -41,31 +41,31 @@ public class RagNaif {
                 .logResponses(true)
                 .build();
 
-        // PHASE 1 : Indexation du document
+        
 
-        // 1. Création du parseur PDF
+        
         ApacheTikaDocumentParser parser =
                 new ApacheTikaDocumentParser();
 
-        // 2. Chargement du document
+        
         Document document =
                 ClassPathDocumentLoader.loadDocument("rag.pdf", parser);
 
-        // 3. Découpage du document
+    
         DocumentSplitter splitter =
                 DocumentSplitters.recursive(300, 30);
 
         List<TextSegment> segments = splitter.split(document);
 
-        // 4. Création du modèle d'embedding
+        
         EmbeddingModel embeddingModel =
                 new BgeSmallEnV15EmbeddingModel();
 
-        // 5. Génération des embeddings
+        
         List<Embedding> embeddings =
                 embeddingModel.embedAll(segments).content();
 
-        // 6. Stockage des embeddings
+        
         InMemoryEmbeddingStore<TextSegment> embeddingStore =
                 new InMemoryEmbeddingStore<>();
 
@@ -75,7 +75,7 @@ public class RagNaif {
         System.out.println("Nombre de segments : " + segments.size());
         System.out.println("Nombre d'embeddings : " + embeddings.size());
 
-        // PHASE 2 : Interrogation du LLM avec RAG
+       
 
         ContentRetriever contentRetriever =
                 EmbeddingStoreContentRetriever.builder()
@@ -101,8 +101,7 @@ public class RagNaif {
                 .chatMemory(MessageWindowChatMemory.withMaxMessages(10))
                 .retrievalAugmentor(retrievalAugmentor)
                 .build();
-
-        // Conversation interactive
+        
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
@@ -120,7 +119,7 @@ public class RagNaif {
         scanner.close();
     }
 
-    // Configuration du logging
+    
     private static void configureLogger() {
         Logger packageLogger = Logger.getLogger("dev.langchain4j");
         packageLogger.setLevel(Level.FINE);
@@ -130,7 +129,6 @@ public class RagNaif {
 
         packageLogger.addHandler(handler);
 
-        // Éviter l'affichage des logs en double
         packageLogger.setUseParentHandlers(false);
     }
 }
