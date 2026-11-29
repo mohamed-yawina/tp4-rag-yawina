@@ -1,3 +1,4 @@
+
 package ma.emsi.yawina;
 
 import dev.langchain4j.data.document.Document;
@@ -19,19 +20,19 @@ import dev.langchain4j.web.search.tavily.TavilyWebSearchEngine;
 import dev.langchain4j.rag.content.retriever.WebSearchContentRetriever;
 import dev.langchain4j.rag.query.router.QueryRouter;
 import dev.langchain4j.rag.query.router.DefaultQueryRouter;
+import dev.langchain4j.rag.query.router.LanguageModelQueryRouter;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.service.AiServices;
 
-import java.util.Scanner;
-
 import java.util.List;
+import java.util.Map;
+import java.util.Scanner;
 
 public class Test4 {
 
     public static void main(String[] args) {
-
 
         ChatModel model = GoogleGenAiChatModel.builder()
                 .apiKey(System.getenv("GEMINI_KEY"))
@@ -43,12 +44,10 @@ public class Test4 {
         Document document = ClassPathDocumentLoader.loadDocument(
                 "rag.pdf", new ApacheTikaDocumentParser());
 
-
         DocumentSplitter splitter =
                 DocumentSplitters.recursive(300, 30);
 
         List<TextSegment> segments = splitter.split(document);
-
 
         EmbeddingModel embeddingModel =
                 new BgeSmallEnV15EmbeddingModel();
@@ -56,12 +55,10 @@ public class Test4 {
         List<Embedding> embeddings =
                 embeddingModel.embedAll(segments).content();
 
-
         InMemoryEmbeddingStore<TextSegment> embeddingStore =
                 new InMemoryEmbeddingStore<>();
 
         embeddingStore.addAll(embeddings, segments);
-
 
         ContentRetriever pdfRetriever =
                 EmbeddingStoreContentRetriever.builder()
@@ -76,14 +73,12 @@ public class Test4 {
         System.out.println("Nombre d'embeddings : " + embeddings.size());
         System.out.println("PDF ContentRetriever cree avec succes.");
 
-
         WebSearchEngine webSearchEngine =
                 TavilyWebSearchEngine.builder()
                         .apiKey(System.getenv("TAVILY_API_KEY"))
                         .build();
 
         System.out.println("Tavily WebSearchEngine cree avec succes.");
-
 
         ContentRetriever webRetriever =
                 WebSearchContentRetriever.builder()
@@ -92,10 +87,23 @@ public class Test4 {
 
         System.out.println("Web ContentRetriever cree avec succes.");
 
-
+        // Ancien routage : les deux sources sont toujours utilisees
+        /*
         QueryRouter queryRouter =
                 new DefaultQueryRouter(pdfRetriever, webRetriever);
+        */
 
+        // Exercice bonus : choix de la source selon la question
+        Map<ContentRetriever, String> descriptions = Map.of(
+                pdfRetriever,
+                "Support de cours sur le RAG, le fine-tuning et les modeles de langage.",
+
+                webRetriever,
+                "Informations generales sur Internet, actualites et evenements recents non lies au support de cours."
+        );
+
+        QueryRouter queryRouter =
+                new LanguageModelQueryRouter(model, descriptions);
 
         RetrievalAugmentor retrievalAugmentor =
                 DefaultRetrievalAugmentor.builder()
@@ -125,5 +133,4 @@ public class Test4 {
 
         scanner.close();
     }
-
 }
